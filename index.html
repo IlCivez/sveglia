@@ -36,7 +36,7 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
 #lav.on{display:flex}
 #area{position:relative;flex:1;border:3px solid #7a4b20;border-radius:6px;overflow:hidden}
 #g{position:absolute;inset:0;width:100%;height:100%;left:0;top:0;touch-action:none;cursor:crosshair}
-#invito{position:absolute;left:0;right:0;top:38%;margin:0;text-align:center;font-size:26px;pointer-events:none;transition:opacity .4s}
+#invito{white-space:pre-line;position:absolute;left:0;right:0;top:38%;margin:0;text-align:center;font-size:26px;pointer-events:none;transition:opacity .4s}
 #lav.usata #invito{opacity:0}
 @media(min-width:620px){#gessi{grid-template-columns:repeat(12,44px);justify-content:center;gap:8px}}
 #gira{position:fixed;inset:0;display:none;place-items:center;background:#ffedc9;font-size:26px;text-align:center;margin:0;z-index:9}
@@ -62,7 +62,7 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
 <main id="q"></main>
 <div id="end"><p id="frase" aria-live="polite"></p><button id="altro" type="button">Vuoi un altro disegno?</button><button id="no" type="button" hidden>No</button></div>
 <section id="lav" aria-label="Lavagna per disegnare">
-<div id="area"><canvas id="g"></canvas><p id="invito">Disegna quello che vuoi.<br>È tutta tua.</p></div>
+<div id="area"><canvas id="g"></canvas><p id="invito"></p></div>
 <div id="gessi"></div>
 <div id="fine"><button id="indietro" type="button" disabled>Indietro</button><button id="fatto" type="button" disabled>Ho finito</button></div>
 </section>
@@ -74,26 +74,48 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
 <p id="gira">Gira il telefono in verticale.</p>
 <script>
 {
-  const FINE = "Ovunque ti porti questa giornata, ricorda: c'è qualcuno a cui, pensando a te, viene da sorridere. E gli migliori la giornata.";
-  const ANCORA = "Per te disegnerò tutto il giorno, e quanto vorrai.";
+  /* ==================== TESTI: si cambiano qui, tra le virgolette ==================== */
+  const TESTI = {
+    titolo: "Buongiornoooooo",
+    apertura: "Sono curioso: le tue risposte le leggo io, e in cambio ti faccio un disegno.",
+    inizia: "Va bene",
+    abbraccio: ["Con te mi sento al sicuro,", "quando vedo un tuo", "messaggio sorrido sempre."], /* tre righe, massimo 26 caratteri l'una */
+    posso: "Posso abbracciarti?",
+    si: "Certo",
+    no: "No",
+    seNo: "Va bene così. Questo è per te.",
+    lavagna: "Disegna quello che vuoi.\nÈ tutta tua.",
+    meLoMandi: "Che bello. Me lo mandi su WhatsApp?",
+    mandamelo: "Mandamelo",
+    grazie: "Grazieeee, ma è bellissimo!"
+  };
   /* frase sotto al foglio e tasto, dal primo al terzo disegno */
   const PASSI = [
-    [FINE, 'Vuoi un altro disegno?'],
-    [ANCORA, 'Lasciati fare l\'ultimo disegno'],
-    ['', 'Ora lo fai tu un disegno?']
+    ["Ovunque ti porti questa giornata, ricorda: c'è qualcuno a cui, pensando a te, viene da sorridere. E gli migliori la giornata.", "Vuoi un altro disegno?"],
+    ["Per te disegnerò tutto il giorno, e quanto vorrai.", "Lasciati fare l'ultimo disegno"],
+    ["", "Ora lo fai tu un disegno?"]
   ];
-  /* la dedica arriva dal link (dopo il #), qui non c'e' scritto niente */
-  const DEDICA = 'per ' + (() => { try { const n = new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(1)), c => c.charCodeAt(0))); return /^\p{L}{2,14}$/u.test(n) ? n : 'te'; } catch { return 'te'; } })();
-  /* com'e' lei nel disegno: si cambia solo qui */
-  const LEI = { capelli: '#e08a48', contorno: '#a3521f', occhi: '#2f7fc4', lunghi: true, vestito: '#ff8fb1', bordo: '#c93a63' };
+  /* ATTENZIONE: le risposte qui sotto sono anche nello script di Google: se cambiano solo qui, non vengono salvate */
   const DOMANDE = [
     ['Come ti sei svegliata?', ['Bene', 'Ancora assonnata', 'Così così']],
     ['Che giornata ti aspetta?', ['Tranquilla', 'Piena di cose', 'Un po\' difficile', 'Non lo so ancora']],
     ['Cosa ti farebbe bene oggi?', ['Un po\' di coraggio', 'Una risata', 'Un abbraccio', 'Un po\' di calma']]
   ];
+  /* ==================== fine dei testi ==================== */
+  /* la dedica arriva dal link (dopo il #), qui non c'e' scritto niente */
+  const DEDICA = 'per ' + (() => { try { const n = new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(1)), c => c.charCodeAt(0))); return /^\p{L}{2,14}$/u.test(n) ? n : 'te'; } catch { return 'te'; } })();
+  /* com'e' lei nel disegno: si cambia solo qui */
+  const LEI = { capelli: '#e08a48', contorno: '#a3521f', occhi: '#2f7fc4', lunghi: true, vestito: '#ff8fb1', bordo: '#c93a63' };
   const $ = i => document.getElementById(i), c = $('c'), x = c.getContext('2d'), q = $('q'), end = $('end');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SW = 300, SH = 374, PAPER = '#fffdf6', INK = '#333', T_GIVE = 2800;
+  /* Le scelte vanno in scelte.json, sul mio Drive. Partono solo dalla pagina online; l'apertura lo dice. */
+  const INVIO = 'https://script.google.com/macros/s/AKfycbzHg29kIsO97c3QyKzL_408Oe9diYbCas8X6yemYnR1i4vb2l4Mbl_NC7uhhLTrO5dRiQ/exec';
+  const visita = Array.from(crypto.getRandomValues(new Uint8Array(4)), v => v.toString(16).padStart(2, '0')).join('');
+  const salva = (dati, n = 4) => {
+    if (!INVIO || location.hostname !== 'ilcivez.github.io') return;
+    fetch(INVIO, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify({ id: visita, ...dati }) }).catch(() => n && setTimeout(salva, 4000, dati, n - 1));
+  };
   const risposte = [];
   let disegnata = 0, T_DRAW = 15000, ultimo = [], via = 0, W, H, D, R, sheet, bg, base, fase = 'domande', t0 = 0, ops = [], done = 0, tip = null, p = 0, last = 0;
 
@@ -352,7 +374,7 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
     if (d === ULTIMO) {
       prato(); flower(30, 296, '#ff7eb0'); flower(46, 322, '#a56be8'); flower(270, 290, '#ffcf1f'); flower(256, 322, '#e8384f');
       const i = ops.length; abbraccio(0); vivi = [i, ops.length];
-      centro('Con te mi sento al sicuro,', 150, 46, 24, '#2a3d8f'); centro('quando vedo un tuo', 150, 78, 24, '#2a3d8f'); centro('messaggio sorrido sempre.', 150, 110, 24, '#2a3d8f');
+      TESTI.abbraccio.forEach((r, k) => centro(r, 150, 46 + k * 32, 24, '#2a3d8f'));
     } else { cielo[a](); luogo[b](); soggetto[d](); }
     { x.save(); x.font = '20px Schoolbell, cursive'; const w = x.measureText(DEDICA).width; x.restore(); text(DEDICA, 291 - w, 367, 20, '#2a3d8f'); }
     const tot = ops.reduce((s, o) => s + o.peso, 0); let s = 0;
@@ -468,7 +490,7 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
   const fissa = fino => { const g = base.getContext('2d'); while (done < fino) tratto(g, ops[done++], 1); };
   const nuovaBase = () => { const k = sheet.w * 1.12 * D / SW; base = tela(SW * k, SH * k); base.getContext('2d').scale(k, k); };
   const inizia = () => { componi(ultimo[ultimo.length - 1]); done = 0; p = 0; tip = null; fermo = null; passo = -1; nuovaBase(); t0 = performance.now(); if (reduce) { fissa(ops.length); finale(); } else fase = 'disegno'; };
-  const rispondi = v => { if (detto || p < 1) return; detto = v; tA = performance.now(); passo = -1; $('altro').disabled = $('no').disabled = true; end.classList.remove('on'); };
+  const rispondi = v => { if (detto || p < 1) return; detto = v; salva({ abbraccio: v === 'si' ? 'Certo' : 'No' }); tA = performance.now(); passo = -1; $('altro').disabled = $('no').disabled = true; end.classList.remove('on'); };
   $('no').onclick = () => rispondi('no');
   $('altro').onclick = () => {
     if (fase === 'tieni') return consegna();
@@ -490,7 +512,7 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
     if (fase === 'dono' && p < 1) p = Math.max(0, Math.min(1, (now - t0) / T_GIVE));
     if (fase === 'dono' && vivi && detto) anima(now);
     if (fase === 'dono' && p > .85 && !end.classList.contains('on') && (!detto || reduce || now - tA > 2300)) {
-      const chiede = vivi && !detto, [f, b] = chiede ? ['Posso abbracciarti?', 'Certo'] : detto === 'no' ? ['Va bene così. Questo è per te.', PASSI[2][1]] : PASSI[ultimo.length - 1];
+      const chiede = vivi && !detto, [f, b] = chiede ? [TESTI.posso, TESTI.si] : detto === 'no' ? [TESTI.seNo, PASSI[2][1]] : PASSI[ultimo.length - 1];
       $('frase').textContent = f; $('altro').textContent = b; $('no').hidden = !chiede; $('altro').disabled = $('no').disabled = false; end.classList.add('on');
     }
     if (fase === 'tieni' && p > 0) p = Math.max(0, 1 - (now - t0) / 1400);
@@ -549,7 +571,7 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
     const v = Uint8Array.from(atob(suo.toDataURL('image/png').split(',')[1]), c => c.charCodeAt(0));
     file = new File([v], 'disegno.png', { type: 'image/png' });
   };
-  const grazie = () => { $('salva').classList.remove('on'); $('frase').textContent = 'Grazieeee, ma è bellissimo!'; $('altro').hidden = true; };
+  const grazie = () => { $('salva').classList.remove('on'); $('frase').textContent = TESTI.grazie; $('altro').hidden = true; };
   const aMano = () => { const i = $('copia'); if (i.src) URL.revokeObjectURL(i.src); i.src = $('scarica').href = URL.createObjectURL(file); $('salva').classList.add('on'); };
   const consegna = () => { /* la condivisione deve partire dal tocco, quindi l'immagine e' gia' pronta */
     if (!navigator.canShare?.({ files: [file] })) return aMano();
@@ -560,7 +582,7 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
     if (!segni.length || dito !== null) return;
     const k = Math.min(900 / gw, 1300 / gh); suo = tela(gw * k, gh * k); const c2 = suo.getContext('2d'); sfondo(c2, suo.width, suo.height); segni.forEach(o => gessata(c2, o, 0, gw * k));
     $('lav').classList.remove('on'); fase = 'tieni'; vivi = null; p = reduce ? 0 : 1; t0 = performance.now(); nuovaBase(); suFoglio(); prepara();
-    $('frase').textContent = 'Che bello. Me lo mandi su WhatsApp?'; $('altro').textContent = 'Mandamelo'; $('altro').hidden = $('altro').disabled = false; end.classList.add('on');
+    $('frase').textContent = TESTI.meLoMandi; $('altro').textContent = TESTI.mandamelo; $('altro').hidden = $('altro').disabled = false; end.classList.add('on');
   };
   const mostra = (titolo, righe, bottoni, scelta) => {
     const h = document.createElement('h1'); h.textContent = titolo; h.tabIndex = -1;
@@ -572,9 +594,9 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
   };
   const chiedi = i => mostra(DOMANDE[i][0], [], DOMANDE[i][1], r => {
     risposte[i] = r; if (i < 2) return chiedi(i + 1);
-    q.replaceChildren(); q.style.display = 'none'; ultimo = [[risposte[0], risposte[1], SCENE[risposte[2]][0]]]; inizia();
+    q.replaceChildren(); q.style.display = 'none'; salva({ risveglio: DOMANDE[0][1][risposte[0]], giornata: DOMANDE[1][1][risposte[1]], bene: DOMANDE[2][1][risposte[2]] }); ultimo = [[risposte[0], risposte[1], SCENE[risposte[2]][0]]]; inizia();
   });
-  size(); mostra('Buongiornoooooo', [['p', 'Tre domande, poi ti faccio un disegno.']], ['Va bene'], () => chiedi(0));
+  size(); $('invito').textContent = TESTI.lavagna; $('no').textContent = TESTI.no; mostra(TESTI.titolo, [['p', TESTI.apertura]], [TESTI.inizia], () => chiedi(0));
   let lw = W, lh = H;
   addEventListener('resize', () => { if (innerWidth !== lw || Math.abs(innerHeight - lh) > 90) { lw = innerWidth; lh = innerHeight; size(); } });
   document.fonts.load('20px Schoolbell').then(size, () => {});

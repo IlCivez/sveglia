@@ -28,6 +28,8 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
 #end{position:fixed;left:50%;transform:translateX(-50%);width:min(92vw,460px);text-align:center;color:#3b2412;opacity:0;visibility:hidden;transition:opacity .9s}
 #end.on{opacity:1;visibility:visible}
 #end p{margin:0;font-size:clamp(17px,2.8vh,25px);line-height:1.2}
+[hidden]{display:none!important}
+#end button + button{margin-left:12px}
 #end button{margin-top:12px;padding:4px 22px;background:#fff3c4}
 #end p:empty{display:none}
 #lav{position:fixed;inset:0;display:none;flex-direction:column;background:#a8733c;padding:10px;color:#fffdf6;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -58,7 +60,7 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
 <body>
 <canvas id="c" aria-hidden="true"></canvas>
 <main id="q"></main>
-<div id="end"><p id="frase" aria-live="polite"></p><button id="altro" type="button">Vuoi un altro disegno?</button></div>
+<div id="end"><p id="frase" aria-live="polite"></p><button id="altro" type="button">Vuoi un altro disegno?</button><button id="no" type="button" hidden>No</button></div>
 <section id="lav" aria-label="Lavagna per disegnare">
 <div id="area"><canvas id="g"></canvas><p id="invito">Disegna quello che vuoi.<br>È tutta tua.</p></div>
 <div id="gessi"></div>
@@ -335,6 +337,15 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
     B(0, [95, 275, 120, 275], [104, 294, 126, 296], [140, 280, 174, 284]);
     if (q > .85) heart(150, 211 - z, 11 + z * 1.2);
   });
+  /* se dice di no: niente abbraccio, abbassa le braccia e le porge un fiore */
+  const fiore = q => con(1.35, -52, -128, () => {
+    const l = (a, b) => a + (b - a) * q, B = (chi, da, m, a) => braccio(...[da, m, a].map(([u, v, w, k]) => [l(u, w), l(v, k)]), chi);
+    corpo(l(106, 110), 0, { occhi: 'aperti' }); corpo(190, 1, { occhi: q > .7 ? 'ridono' : 'aperti' });
+    B(1, [201, 276, 201, 276], [214, 290, 214, 290], [210, 304, 210, 304]);
+    if (q > .6) { flower(150, 250, '#ff7eb0'); line(ell(150, 250, 6.5, 6.5, 0, 12.6, 20), '#ff5f9e', 4.5); line(ell(150, 250, 1.5), '#ffcf1f', 4); braccio([179, 276], [168, 286], [159, 274], 1); }
+    B(0, [117, 274, 121, 274], [134, 278, 136, 284], [146, 258, 149, 268]);
+    B(0, [95, 275, 99, 275], [104, 294, 86, 290], [140, 280, 90, 304]);
+  });
   const ULTIMO = 'ultimo';
   const componi = ([a, b, d]) => {
     ops = []; vivi = null;
@@ -444,22 +455,25 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
   };
 
   /* l'abbraccio e' a scatti, come un disegno sfogliato */
-  let fermo = null, passo = -1;
+  let fermo = null, passo = -1, detto = null, tA = 0; /* detto: la risposta a «Posso abbracciarti?» */
   const anima = now => {
-    const n = reduce ? 14 : Math.floor((now - t0 - T_GIVE - 250) / 120); if (n < 0 || n === passo || (reduce && passo >= 0)) return; passo = n;
+    const n = reduce ? 14 : Math.floor((now - tA - 150) / 120); if (n < 0 || n === passo || (reduce && passo >= 0)) return; passo = n;
     if (!fermo) { fermo = tela(base.width, base.height); const g = fermo.getContext('2d'); g.setTransform(base.width / SW, 0, 0, base.width / SW, 0, 0); ops.forEach((o, i) => { if (i < vivi[0] || i >= vivi[1]) tratto(g, o, 1); }); }
     const v = Math.min(1, n / 12), q = v * v * (3 - 2 * v), z = n > 14 && !reduce ? (1 - Math.cos((n - 14) / 9 * 3.1416)) * .6 : 0;
-    if (n > 14 && n % 2) return;
-    const tutte = ops; ops = []; KO = vivi[0]; abbraccio(q, z); const gente = ops; ops = tutte; KO = 0;
+    if (n > 14 && (n % 2 || detto === 'no')) return;
+    const tutte = ops; ops = []; KO = vivi[0]; if (detto === 'si') abbraccio(q, z); else fiore(q); const gente = ops; ops = tutte; KO = 0;
     const g = base.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, base.width, base.height); g.drawImage(fermo, 0, 0); g.restore();
     gente.forEach(o => tratto(g, o, 1));
   };
   const fissa = fino => { const g = base.getContext('2d'); while (done < fino) tratto(g, ops[done++], 1); };
   const nuovaBase = () => { const k = sheet.w * 1.12 * D / SW; base = tela(SW * k, SH * k); base.getContext('2d').scale(k, k); };
   const inizia = () => { componi(ultimo[ultimo.length - 1]); done = 0; p = 0; tip = null; fermo = null; passo = -1; nuovaBase(); t0 = performance.now(); if (reduce) { fissa(ops.length); finale(); } else fase = 'disegno'; };
+  const rispondi = v => { if (detto || p < 1) return; detto = v; tA = performance.now(); passo = -1; $('altro').disabled = $('no').disabled = true; end.classList.remove('on'); };
+  $('no').onclick = () => rispondi('no');
   $('altro').onclick = () => {
     if (fase === 'tieni') return consegna();
     if (fase !== 'dono' || p < 1) return;
+    if (vivi && !detto) return rispondi('si');
     if (ultimo.length === 3) return apriLavagna();
     /* stesso cielo e luogo della sua giornata; per ultimo l'abbraccio */
     const n = ultimo.length, [a, b, d] = risposte;
@@ -474,9 +488,10 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
       if (done >= ops.length && now - t0 > T_DRAW + 500) finale();
     }
     if (fase === 'dono' && p < 1) p = Math.max(0, Math.min(1, (now - t0) / T_GIVE));
-    if (fase === 'dono' && vivi && p >= 1) anima(now);
-    if (fase === 'dono' && p > .85 && !end.classList.contains('on') && (!vivi || reduce || now - t0 > T_GIVE + 2600)) {
-      const [f, b] = PASSI[ultimo.length - 1]; $('frase').textContent = f; $('altro').textContent = b; $('altro').disabled = false; end.classList.add('on');
+    if (fase === 'dono' && vivi && detto) anima(now);
+    if (fase === 'dono' && p > .85 && !end.classList.contains('on') && (!detto || reduce || now - tA > 2300)) {
+      const chiede = vivi && !detto, [f, b] = chiede ? ['Posso abbracciarti?', 'Certo'] : detto === 'no' ? ['Va bene così. Questo è per te.', PASSI[2][1]] : PASSI[ultimo.length - 1];
+      $('frase').textContent = f; $('altro').textContent = b; $('no').hidden = !chiede; $('altro').disabled = $('no').disabled = false; end.classList.add('on');
     }
     if (fase === 'tieni' && p > 0) p = Math.max(0, 1 - (now - t0) / 1400);
     if (fase === 'via') { via = Math.min(1, (now - t0) / 800); if (via >= 1) inizia(); }

@@ -77,7 +77,7 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
   /* ==================== TESTI: si cambiano qui, tra le virgolette ==================== */
   const TESTI = {
     titolo: "Buongiornoooooo",
-    apertura: "Sono curioso: le tue risposte le leggo io, e in cambio ti faccio un disegno.",
+    apertura: "Se rispondi in cambio ti faccio un disegno.",
     inizia: "Va bene",
     abbraccio: ["Con te mi sento al sicuro,", "quando vedo un tuo", "messaggio sorrido sempre."], /* tre righe, massimo 26 caratteri l'una */
     posso: "Posso abbracciarti?",
@@ -110,7 +110,7 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SW = 300, SH = 374, PAPER = '#fffdf6', INK = '#333', T_GIVE = 2800;
   /* Le scelte vanno in scelte.json, sul mio Drive. Partono solo dalla pagina online; l'apertura lo dice. */
-  const INVIO = 'https://script.google.com/macros/s/AKfycbzHg29kIsO97c3QyKzL_408Oe9diYbCas8X6yemYnR1i4vb2l4Mbl_NC7uhhLTrO5dRiQ/exec';
+  const INVIO = ''; /* spento: si riaccende solo se l'apertura dice che le risposte le leggo io */
   const visita = Array.from(crypto.getRandomValues(new Uint8Array(4)), v => v.toString(16).padStart(2, '0')).join('');
   const salva = (dati, n = 4) => {
     if (!INVIO || location.hostname !== 'ilcivez.github.io') return;

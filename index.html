@@ -253,7 +253,6 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
       corpo(121, 0, { mantello: 1 }); corpo(179, 1, { mantello: 1 });
       braccio([109, 274], [88, 272], [90, 240], 0); braccio([191, 274], [212, 272], [210, 240], 1);
       braccio([132, 274], [140, 290], [148, 298], 0); braccio([168, 274], [160, 290], [152, 298], 1);
-      heart(150, 222, 8);
     },
     () => { /* risata: lui con una papera in testa */
       corpo(118, 0, { occhi: 'aperti' }); corpo(184, 1, { occhi: 'ridono', bocca: 'aperta' });
@@ -265,7 +264,6 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
     () => { /* abbraccio */
       corpo(132, 0, { dx: 5, occhi: 'chiusi' }); corpo(168, 1, { dx: -3, occhi: 'chiusi' });
       braccio([180, 276], [172, 296], [128, 291], 1); braccio([120, 275], [126, 296], [174, 284], 0);
-      heart(150, 206, 13);
     },
     () => { /* calma: seduti vicini, lei con la testa sulla sua spalla */
       telo(); corpo(130, 0, { seduto: 1, sy: 14, occhi: 'chiusi' }); corpo(168, 1, { seduto: 1, sy: 18, dx: -9, occhi: 'chiusi' });
@@ -307,7 +305,7 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
       braccio([113, 275], [98, 290], [104, 304], 0); braccio([187, 275], [202, 290], [196, 304], 1);
       const R1 = ['#e8384f', '#b3152b'];
       shape([...quad([108, 264], [124, 276], [140, 265], 6), ...quad([140, 265], [150, 284], [160, 265], 6), ...quad([160, 265], [176, 276], [192, 264], 6), ...quad([192, 273], [176, 285], [161, 275], 6), ...quad([161, 275], [150, 295], [139, 275], 6), ...quad([139, 275], [124, 285], [108, 273], 6)], ...R1);
-      shape([[110, 272], [120, 276], [118, 304], [107, 302]], ...R1); heart(150, 222, 9);
+      shape([[110, 272], [120, 276], [118, 304], [107, 302]], ...R1);
     },
     () => { /* davanti al fuoco */
       corpo(88, 0, { seduto: 1, sy: 14 }); corpo(212, 1, { seduto: 1, sy: 14, occhi: 'chiusi' });
@@ -343,7 +341,7 @@ button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
     if (d === ULTIMO) {
       prato(); flower(30, 296, '#ff7eb0'); flower(46, 322, '#a56be8'); flower(270, 290, '#ffcf1f'); flower(256, 322, '#e8384f');
       const i = ops.length; abbraccio(0); vivi = [i, ops.length];
-      centro('Con te mi sento al sicuro,', 150, 46, 24, '#2a3d8f'); centro('quando vedo un tuo messaggio', 150, 78, 24, '#2a3d8f'); centro('sorrido sempre.', 150, 110, 24, '#2a3d8f');
+      centro('Con te mi sento al sicuro,', 150, 46, 24, '#2a3d8f'); centro('quando vedo un tuo', 150, 78, 24, '#2a3d8f'); centro('messaggio sorrido sempre.', 150, 110, 24, '#2a3d8f');
     } else { cielo[a](); luogo[b](); soggetto[d](); }
     { x.save(); x.font = '20px Schoolbell, cursive'; const w = x.measureText(DEDICA).width; x.restore(); text(DEDICA, 291 - w, 367, 20, '#2a3d8f'); }
     const tot = ops.reduce((s, o) => s + o.peso, 0); let s = 0;

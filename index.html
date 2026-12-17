@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buongiorno</title>
+<meta name="claude:search" content="Un buongiorno disegnato a pastelli. Un ragazzo seduto al tavolo mostra un foglio con tre domande; secondo le risposte disegna a mano una scena diversa, poi porge il foglio a chi guarda. Dopo tre disegni tocca a chi guarda disegnare, su una lavagna a tutto schermo. Biglietto interattivo, tenero e leggero.">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="Buongiorno">
+<meta name="theme-color" content="#ffdcc2">
+<link href="https://fonts.googleapis.com/css2?family=Schoolbell&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#ffdcc2;color:#2a3d8f;font:20px/1.25 Schoolbell,cursive;overflow:hidden;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;left:0;top:0}
+#q{position:fixed;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:12px 18px;text-align:center;transition:opacity .3s}
+#q.off{opacity:0;pointer-events:none}
+#q h1{font-size:clamp(23px,3.4vh,30px);line-height:1.15;font-weight:400;margin:0 0 6px;outline:none}
+#q p{margin:0 0 8px;font-size:clamp(17px,2.4vh,21px)}
+#q small{font-size:15px;color:#59639a}
+button{font:inherit;color:#2a3d8f;min-height:44px;padding:4px 12px;background:#fff3c4;border:2.5px solid #2a3d8f;border-radius:22px 15px 24px 14px/16px 24px 15px 22px;cursor:pointer;touch-action:manipulation}
+button:nth-of-type(2n){background:#ffdbe6;border-radius:15px 24px 14px 22px/24px 15px 22px 16px}
+button:nth-of-type(3n){background:#d5ecfb}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid #e8384f;outline-offset:2px}
+#end{position:fixed;left:50%;transform:translateX(-50%);width:min(92vw,460px);text-align:center;color:#3b2412;opacity:0;visibility:hidden;transition:opacity .9s}
+#end.on{opacity:1;visibility:visible}
+#end p{margin:0;font-size:clamp(17px,2.8vh,25px);line-height:1.2}
+#end button{margin-top:12px;padding:4px 22px;background:#fff3c4}
+#end p:empty{display:none}
+#lav{position:fixed;inset:0;display:none;flex-direction:column;background:#a8733c;padding:10px;color:#fffdf6;touch-action:none;user-select:none;-webkit-user-select:none}
+#lav.on{display:flex}
+#area{position:relative;flex:1;border:3px solid #7a4b20;border-radius:6px;overflow:hidden}
+#g{position:absolute;inset:0;width:100%;height:100%;left:0;top:0;touch-action:none;cursor:crosshair}
+#invito{position:absolute;left:0;right:0;top:38%;margin:0;text-align:center;font-size:26px;pointer-events:none;transition:opacity .4s}
+#lav.usata #invito{opacity:0}
+@media(min-width:620px){#gessi{grid-template-columns:repeat(12,44px);justify-content:center;gap:8px}}
+#gira{position:fixed;inset:0;display:none;place-items:center;background:#ffedc9;font-size:26px;text-align:center;margin:0;z-index:9}
+@media(orientation:landscape) and (max-height:480px){#gira{display:grid}}
+#salva{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:12px;padding:16px;background:#ffedc9;text-align:center}
+#salva.on{display:flex}
+#salva p{margin:0}
+#salva img{flex:1;min-height:0;max-width:100%;object-fit:contain;-webkit-touch-callout:default}
+#salva div{display:flex;gap:10px;align-items:center}
+#salva a{color:#2a3d8f;padding:10px}
+#fine{display:flex;justify-content:center;gap:8px;padding-top:9px}
+#gessi{display:grid;grid-template-columns:repeat(6,44px);justify-content:space-evenly;gap:5px 0;padding-top:9px}
+#gessi button{width:44px;min-height:44px;padding:0;border-radius:50%;border:3px solid #7a4b20;background:var(--c)}
+#gessi button[aria-pressed=true]{border-color:#fffdf6;transform:scale(1.1)}
+#fine button{flex:1;max-width:200px;background:#fff3c4}
+#fine button:disabled{opacity:.5}
+@media(max-height:620px){#q{gap:6px;padding:6px 16px}#q button{min-height:40px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main id="q"></main>
+<div id="end"><p id="frase" aria-live="polite"></p><button id="altro" type="button">Vuoi un altro disegno?</button></div>
+<section id="lav" aria-label="Lavagna per disegnare">
+<div id="area"><canvas id="g"></canvas><p id="invito">Disegna quello che vuoi.<br>È tutta tua.</p></div>
+<div id="gessi"></div>
+<div id="fine"><button id="indietro" type="button" disabled>Indietro</button><button id="fatto" type="button" disabled>Ho finito</button></div>
+</section>
+<section id="salva" aria-label="Manda il disegno">
+<p>Tieni premuto sul disegno per salvarlo, poi mandamelo.</p>
+<img id="copia" alt="Il tuo disegno">
+<div><a id="scarica" download="disegno.png">Scarica</a><button id="mandato" type="button">Mandato</button><button id="chiudi" type="button">Indietro</button></div>
+</section>
+<p id="gira">Gira il telefono in verticale.</p>
+<script>
+{
+  const FINE = "Ovunque ti porti questa giornata, ricorda: c'è qualcuno a cui, pensando a te, viene da sorridere. E gli migliori la giornata.";
+  const ANCORA = "Per te disegnerò tutto il giorno, e quanto vorrai.";
+  /* frase sotto al foglio e tasto, dal primo al terzo disegno */
+  const PASSI = [
+    [FINE, 'Vuoi un altro disegno?'],
+    [ANCORA, 'Lasciati fare l\'ultimo disegno'],
+    ['', 'Ora lo fai tu un disegno?']
+  ];
+  /* la dedica arriva dal link (dopo il #), qui non c'e' scritto niente */
+  const DEDICA = 'per ' + (() => { try { const n = new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(1)), c => c.charCodeAt(0))); return /^\p{L}{2,14}$/u.test(n) ? n : 'te'; } catch { return 'te'; } })();
+  /* com'e' lei nel disegno: si cambia solo qui */
+  const LEI = { capelli: '#e08a48', contorno: '#a3521f', occhi: '#2f7fc4', lunghi: true, vestito: '#ff8fb1', bordo: '#c93a63' };
+  const DOMANDE = [
+    ['Come ti sei svegliata?', ['Bene', 'Ancora assonnata', 'Così così']],
+    ['Che giornata ti aspetta?', ['Tranquilla', 'Piena di cose', 'Un po\' difficile', 'Non lo so ancora']],
+    ['Cosa ti farebbe bene oggi?', ['Un po\' di coraggio', 'Una risata', 'Un abbraccio', 'Un po\' di calma']]
+  ];
+  const $ = i => document.getElementById(i), c = $('c'), x = c.getContext('2d'), q = $('q'), end = $('end');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SW = 300, SH = 374, PAPER = '#fffdf6', INK = '#333', T_GIVE = 2800;
+  const risposte = [];
+  let disegnata = 0, T_DRAW = 15000, ultimo = [], via = 0, W, H, D, R, sheet, bg, base, fase = 'domande', t0 = 0, ops = [], done = 0, tip = null, p = 0, last = 0;
+
+  /* ---------- pastello ---------- */
+  const hash = k => { const v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  const crayon = (g, pts, col, w, key, passes = 3) => {
+    g.strokeStyle = col; g.lineCap = g.lineJoin = 'round'; g.globalAlpha = .55;
+    for (let n = 0; n < passes; n++) {
+      g.lineWidth = w * (.7 + hash(key + n) * .5); g.beginPath();
+      pts.forEach(([a, b], i) => { const j = w * .45, X = a + (hash(key * 3 + i * 7 + n) - .5) * j, Y = b + (hash(key * 5 + i * 11 + n) - .5) * j; i ? g.lineTo(X, Y) : g.moveTo(X, Y); });
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  };
+  const ell = (cx, cy, rx, ry = rx, a = 0, b = 6.4, n = 26) => Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return [cx + Math.cos(t) * rx, cy + Math.sin(t) * ry]; });
+  const quad = (a, m, b, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, s = 1 - t; return [s * s * a[0] + 2 * s * t * m[0] + t * t * b[0], s * s * a[1] + 2 * s * t * m[1] + t * t * b[1]]; });
+  const path = (g, pts) => { g.beginPath(); pts.forEach((o, i) => i ? g.lineTo(...o) : g.moveTo(...o)); g.closePath(); };
+  const mix = (col, k) => { const a = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16)), b = [255, 253, 246]; return `rgb(${a.map((v, i) => Math.round(v * k + b[i] * (1 - k)))})`; };
+  const resample = (pts, step = 5) => {
+    const o = [pts[0]];
+    for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [d, e] = pts[i], n = Math.max(1, Math.round(Math.hypot(d - a, e - b) / step)); for (let k = 1; k <= n; k++) o.push([a + (d - a) * k / n, b + (e - b) * k / n]); }
+    return o;
+  };
+
+  /* ---------- il disegno: una lista di tratti, nell'ordine in cui li farebbe lui ---------- */
+  let M = [1, 0, 0], KO = 0;
+  const con = (k, a, b, f) => { M = [k, a, b]; f(); M = [1, 0, 0]; }, tr = v => v.map(([a, b]) => [a * M[0] + M[1], b * M[0] + M[2]]);
+  const line = (pts, col, w = 2.6) => { pts = resample(tr(pts)); w *= Math.max(.6, M[0]); ops.push({ t: 'l', pts, col, w, key: (KO + ops.length) * 17 + 3, peso: 12 + pts.length * 1.2 }); };
+  const shape = (pts, col, out, w = 2.4, fw = 5) => {
+    line([...pts, pts[0]], out, w); pts = tr(pts); const o = ops[ops.length - 1];
+    const ys = pts.map(v => v[1]), xs = pts.map(v => v[0]), y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
+    ops.push({ t: 'f', pts, col, out, w, fw, y0, y1, x0, x1, key: o.key + 5, line: o, peso: 14 + Math.sqrt((x1 - x0) * (y1 - y0)) * .55 });
+  };
+  const dot = (a, b, r = 2, col = INK) => line(ell(a, b, r * .4, r * .4, 0, 6.3, 5), col, r * 1.5);
+  const text = (s, a, b, size, col) => ops.push({ t: 't', s, a, b, size, col, peso: 14 + s.length * 4 });
+  const centro = (t, a, b, size, col) => { x.save(); x.font = `${size}px Schoolbell, cursive`; const w = x.measureText(t).width; x.restore(); text(t, a - w / 2, b, size, col); };
+  const heart = (cx, cy, s) => shape(Array.from({ length: 26 }, (_, i) => { const t = i / 26 * 6.283; return [cx + s * Math.sin(t) ** 3, cy - s * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16]; }), '#f0405a', '#c4142e');
+  const cloud = (cx, cy, s, col = '#cfe6f7') => shape([...ell(cx - 20 * s, cy, 13 * s, 12 * s, 1.6, 4.6, 8), ...ell(cx, cy - 8 * s, 17 * s, 15 * s, 3.4, 6, 9), ...ell(cx + 20 * s, cy, 13 * s, 12 * s, 4.8, 7.8, 8)], col, '#5aa9e6');
+  const flower = (a, b, col) => { line([[a, b + 14], [a, b]], '#3e9a2a', 2); line(ell(a, b, 4, 4, 0, 12.6, 16), col, 4); dot(a, b, 1); };
+
+  const cielo = [
+    () => { /* bene: sole grande che ride */
+      shape(ell(62, 62, 27), '#ffcf1f', '#f2a900');
+      for (let i = 0; i < 10; i++) { const a = i * .628; line([[62 + Math.cos(a) * 34, 62 + Math.sin(a) * 34], [62 + Math.cos(a) * 47, 62 + Math.sin(a) * 47]], '#f2a900', 3); }
+      dot(53, 58); dot(71, 58); line(ell(62, 62, 12, 10, .35, 2.8, 8), INK, 2);
+      cloud(215, 55, 1);
+      [[130, 40], [152, 62]].forEach(([a, b]) => line([[a - 8, b], [a - 4, b - 5], [a, b], [a + 4, b - 5], [a + 8, b]], INK, 1.8));
+    },
+    () => { /* assonnata: luna che dorme e stelle */
+      shape([...ell(66, 62, 33, 33, 1.0, 5.3, 18), ...ell(82, 60, 25, 26, 4.9, 1.35, 14)], '#ffe27a', '#e0a800');
+      line(ell(47, 58, 5, 4, .2, 2.9, 5), INK, 1.8); line(ell(50, 74, 4, 3, .2, 2.4, 5), INK, 1.8);
+      [[130, 38, 8], [172, 70, 6], [215, 36, 9], [258, 72, 7]].forEach(([a, b, r]) => shape(Array.from({ length: 10 }, (_, i) => { const t = -1.57 + i * .6283, k = i % 2 ? r * .45 : r; return [a + Math.cos(t) * k, b + Math.sin(t) * k]; }), '#ffcf1f', '#e0a800', 1.8, 3));
+    },
+    () => { /* così così: arcobaleno dopo due gocce */
+      ['#e8384f', '#ff9a2e', '#ffcf1f', '#5cbf3a', '#5aa9e6', '#a56be8'].forEach((col, i) => line(ell(160, 170, 118 - i * 7, 122 - i * 7, 3.3, 6.12, 24), col, 6));
+      cloud(52, 62, 1.15, '#c3d3e2');
+      [[34, 88], [50, 94], [68, 88]].forEach(([a, b]) => line([[a, b], [a - 3, b + 9]], '#4a9be0', 2.8));
+      shape(ell(262, 44, 15), '#ffcf1f', '#f2a900');
+      for (let i = 0; i < 8; i++) { const a = i * .785; line([[262 + Math.cos(a) * 19, 44 + Math.sin(a) * 19], [262 + Math.cos(a) * 26, 44 + Math.sin(a) * 26]], '#f2a900', 2.6); }
+    }
+  ];
+  const prato = (col = '#8fd16a', out = '#3e9a2a') => shape([[8, 262], ...quad([8, 262], [80, 236], [150, 252]), ...quad([150, 252], [220, 266], [292, 242]), [292, 350], [8, 350]], col, out, 2.6, 8);
+  const luogo = [
+    () => { prato(); /* tranquilla: albero e fiori */
+      shape([[247, 262], [249, 205], [259, 205], [262, 262]], '#a8733c', '#5e3b17');
+      shape(ell(254, 182, 33, 34).map(([a, b], i) => [a + Math.cos(i * 2.2) * 4, b + Math.sin(i * 2.2) * 4]), '#5cbf3a', '#3e9a2a');
+      [[242, 175], [262, 168], [256, 195]].forEach(([a, b]) => line(ell(a, b, 2, 2, 0, 6.3, 6), '#e8384f', 4.5));
+      flower(30, 285, '#ff7eb0'); flower(52, 310, '#a56be8'); flower(270, 292, '#e8384f'); flower(250, 318, '#ff9a2e');
+    },
+    () => { prato(); /* piena: casette una accanto all'altra */
+      [[14, 200, 40, 66, '#ffb3c7', '#c93a63'], [56, 176, 36, 84, '#ffe08a', '#d98d00'], [208, 182, 36, 78, '#b5dcf7', '#3f86c9'], [246, 204, 40, 56, '#d9c2f5', '#7d4cc0']].forEach(([a, b, w, h, col, out]) => {
+        shape([[a, b], [a + w, b], [a + w, b + h], [a, b + h]], col, out);
+        shape([[a - 4, b], [a + w / 2, b - 24], [a + w + 4, b]], out, out);
+        shape([[a + w * .34, b + h], [a + w * .34, b + h - 20], [a + w * .66, b + h - 20], [a + w * .66, b + h]], '#8a5a2b', '#5e3b17', 1.8, 4);
+        shape([[a + 8, b + 9], [a + 18, b + 9], [a + 18, b + 19], [a + 8, b + 19]], '#fff6b0', out, 1.6, 3);
+      });
+    },
+    () => { /* difficile: la montagna, con la bandierina già in cima */
+      shape([[14, 262], [80, 150], [146, 262]], '#b9a7d6', '#6d5a94'); shape([[62, 181], [80, 150], [98, 181], [88, 175], [80, 184], [72, 175]], '#ffffff', '#6d5a94', 2, 4);
+      shape([[130, 262], [224, 128], [290, 262]], '#9fb4d9', '#4a6496'); shape([[203, 158], [224, 128], [239, 159], [230, 153], [222, 164], [212, 153]], '#ffffff', '#4a6496', 2, 4);
+      line([[224, 128], [224, 98]], '#5e3b17', 2.6); shape([[224, 98], [247, 106], [224, 114]], '#e8384f', '#b3152b', 2, 4);
+      prato(); flower(34, 292, '#ffcf1f'); flower(268, 300, '#ff7eb0');
+    },
+    () => { prato(); /* non lo so: una strada e un cartello */
+      shape([...quad([222, 252], [290, 282], [196, 300]), ...quad([196, 300], [150, 318], [176, 350]), [262, 350], ...quad([262, 350], [232, 322], [262, 304]), ...quad([262, 304], [306, 272], [232, 252])], '#f3d9a4', '#b98a3e');
+      line([[46, 296], [46, 222]], '#8a5a2b', 4.5);
+      shape([[22, 204], [66, 204], [80, 217], [66, 230], [22, 230]], '#ffe9b8', '#8a5a2b'); text('?', 40, 227, 25, '#e8384f');
+      flower(22, 312, '#a56be8'); flower(278, 318, '#e8384f');
+    },
+    () => { /* tranquilla, 2: il mare con la barchetta */
+      shape([[8, 200], [292, 200], [292, 268], [8, 268]], '#8fd0f0', '#3f86c9', 2.4, 7);
+      [[40, 218], [120, 226], [222, 232]].forEach(([a, b]) => line([...quad([a, b], [a + 7, b - 7], [a + 14, b], 5), ...quad([a + 14, b], [a + 21, b - 7], [a + 28, b], 5)], '#ffffff', 2.4));
+      shape([[226, 192], [282, 192], [272, 208], [236, 208]], '#e8384f', '#b3152b'); line([[252, 192], [252, 150]], '#5e3b17', 3); shape([[255, 152], [280, 186], [255, 186]], '#ffffff', '#3f86c9');
+      prato('#ffe2a0', '#d9a441'); line(ell(34, 318, 6, 5, 0, 12.6, 16), '#ff7eb0', 3.4); line(ell(268, 312, 5, 4, 0, 12.6, 16), '#ff9a2e', 3.2);
+    },
+    () => { /* piena, 2: il trenino carico */
+      prato(); line([[10, 254], [290, 254]], '#6b6b6b', 3);
+      [[14, '#ffcf5c', '#d98d00'], [74, '#ffb3c7', '#c93a63'], [180, '#b5dcf7', '#3f86c9']].forEach(([a, col, out]) => { shape([[a, 206], [a + 52, 206], [a + 52, 242], [a, 242]], col, out); [12, 34].forEach(d => shape([[a + d - 5, 213], [a + d + 7, 213], [a + d + 7, 225], [a + d - 5, 225]], '#ffffff', out, 1.6, 3)); [12, 40].forEach(d => shape(ell(a + d, 246, 6.5), '#555555', '#222222', 2, 3)); line([[a + 52, 236], [a + 60, 236]], '#444', 3); });
+      shape([[240, 218], [264, 218], [264, 196], [286, 196], [286, 242], [240, 242]], '#e8384f', '#b3152b'); shape([[245, 200], [255, 200], [253, 218], [247, 218]], '#555555', '#222222'); shape(ell(250, 246, 6.5), '#555555', '#222222', 2, 3); shape(ell(276, 246, 6.5), '#555555', '#222222', 2, 3);
+      [[246, 186, 6], [236, 172, 8], [222, 156, 10]].forEach(([a, b, k]) => line(ell(a, b, k, k * .8, 0, 6.4, 14), '#9aa3ad', 2.4));
+    },
+    () => { /* difficile, 2: onde grosse, ma il faro e' acceso */
+      shape([[8, 214], ...[0, 1, 2, 3, 4].flatMap(i => quad([8 + i * 57, 214], [36 + i * 57, 186], [65 + i * 57, 214], 6)), [292, 268], [8, 268]], '#5f9fd0', '#2f62a0', 2.4, 7);
+      shape([[34, 250], [42, 158], [66, 158], [74, 250]], '#ffffff', '#b3152b'); shape([[37, 222], [71, 222], [73, 240], [35, 240]], '#e8384f', '#b3152b', 2, 4); shape([[40, 186], [68, 186], [70, 204], [38, 204]], '#e8384f', '#b3152b', 2, 4);
+      shape([[42, 138], [66, 138], [66, 158], [42, 158]], '#ffe27a', '#e0a800'); shape([[37, 138], [54, 124], [71, 138]], '#e8384f', '#b3152b');
+      [[78, 140, 118, 132], [78, 149, 122, 150], [78, 158, 116, 168]].forEach(([a, b, d, e]) => line([[a, b], [d, e]], '#ffcf1f', 4));
+      prato(); flower(272, 306, '#ffcf1f');
+    },
+    () => { /* non lo so, 2: mongolfiere, dove porta il vento */
+      prato(); flower(26, 306, '#ff7eb0'); flower(274, 300, '#a56be8');
+      [[42, 160, 24, '#ff9a5c', '#c9541a'], [258, 172, 21, '#8fcdf2', '#3f86c9']].forEach(([a, b, k, col, out]) => {
+        shape(ell(a, b, k, k * 1.08), col, out); line(ell(a, b, k * .42, k * 1.05), out, 1.8);
+        line([[a - k * .6, b + k * .9], [a - 6, b + k * 1.65]], '#5e3b17', 1.6); line([[a + k * .6, b + k * .9], [a + 6, b + k * 1.65]], '#5e3b17', 1.6);
+        shape([[a - 7, b + k * 1.65], [a + 7, b + k * 1.65], [a + 6, b + k * 2.2], [a - 6, b + k * 2.2]], '#c98d55', '#5e3b17', 2, 4);
+      });
+    }
+  ];
+  const eyesShut = (a, b, s = 1) => { line(ell(a - 8 * s, b, 4 * s, 3 * s, .2, 2.9, 5), INK, 2); line(ell(a + 8 * s, b, 4 * s, 3 * s, .2, 2.9, 5), INK, 2); };
+  /* ---------- lui e lei ---------- */
+  const PELLE = '#ffd9bd', PB = '#c98a64', BLU = ['#8fcdf2', '#3f86c9'];
+  const braccio = (da, m, a, chi) => { const [col, out] = chi ? [PELLE, PB] : BLU, v = quad(da, m, a, 8); line(v, out, 9); line(v, col, 5.5); shape(ell(a[0], a[1], 4.2, 4.2, 0, 6.3, 10), PELLE, PB, 1.8, 3); };
+  const faccia = (a, b, occhi, bocca, iride = INK) => {
+    if (occhi === 'chiusi') eyesShut(a, b + 1, .85);
+    else if (occhi === 'ridono') [-7, 7].forEach(d => line([[a + d - 4, b + 3], [a + d, b - 2], [a + d + 4, b + 3]], INK, 2));
+    else { dot(a - 7, b + 1, 2.3, iride); dot(a + 7, b + 1, 2.3, iride); }
+    [-12, 12].forEach(d => line(ell(a + d, b + 7, 1.6, 1.4, 0, 6.3, 6), '#ffadb9', 3.4));
+    if (bocca === 'aperta') shape([...ell(a, b + 7, 6.5, 7, 0, 3.14, 8)], '#e8384f', '#8f1a2c', 1.8, 3);
+    else line(ell(a, b + 6, 6.5, 5, .3, 2.85, 7), '#c0392b', 2.2);
+  };
+  /* o: dx = testa inclinata, occhi, bocca, seduto, sy = quanto scende */
+  const gambe = (a, chi, o) => {
+    const y = 270 + (o.sy || 0);
+    if (o.seduto) { [-8, 8].forEach(d => { line([[a + d * .7, y + 36], [a + d * 1.5, y + 52]], chi ? PELLE : '#2f62c9', 9); shape(ell(a + d * 1.6, y + 56, 6.5, 5), chi ? '#e8384f' : '#444444', chi ? '#b3152b' : '#222222', 2, 3); }); return; }
+    [-7, 7].forEach(d => { line([[a + d, y + 34], [a + d, y + 66]], chi ? PELLE : '#2f62c9', chi ? 5.5 : 9); shape(ell(a + d * 1.3, y + 69, 7, 4.5), chi ? '#e8384f' : '#444444', chi ? '#b3152b' : '#222222', 2, 3); });
+  };
+  const corpo = (a, chi, o = {}) => {
+    const y = 270 + (o.sy || 0), hx = a + (o.dx || 0), hy = y - 21 + Math.abs(o.dx || 0) * .25;
+    if (o.mantello) shape([[a - 12, y], [a - 31, y + 56], [a + 31, y + 56], [a + 12, y]], '#e8384f', '#b3152b');
+    gambe(a, chi, o);
+    if (chi && LEI.lunghi) shape([...ell(hx, hy, 23, 23, 3.0, 6.42, 14), [hx + 25, hy + 20], [hx + 21, hy + 37], [hx - 21, hy + 37], [hx - 25, hy + 20]], LEI.capelli, LEI.contorno);
+    if (chi) shape([[a - 9, y - 2], [a + 9, y - 2], [a + 12, y + 16], [a + 21, y + 41], [a - 21, y + 41], [a - 12, y + 16]], LEI.vestito, LEI.bordo);
+    else { shape([[a - 13, y - 2], [a + 13, y - 2], [a + 14, y + 36], [a - 14, y + 36]], ...BLU); line([[a - 6, y - 2], [a, y + 5], [a + 6, y - 2]], BLU[1], 2.4); }
+    shape(ell(hx, hy, 20), PELLE, PB);
+    const c = chi ? LEI.capelli : '#7d5230', k = chi ? LEI.contorno : '#5a3819';
+    if (chi) shape([...ell(hx, hy, 22, 22, 3.0, 6.42, 14), ...quad([hx + 20, hy + 4], [hx + 14, hy - 9], [hx, hy - 17], 6), ...quad([hx, hy - 17], [hx - 14, hy - 9], [hx - 21, hy + 4], 6)], c, k, 2.2, 4);
+    else shape([...ell(hx, hy, 21.5, 22, 3.15, 6.3, 14), ...quad([hx + 19, hy - 5], [hx, hy - 14], [hx - 20, hy - 3], 7)], c, k, 2.2, 4);
+    faccia(hx, hy, o.occhi, o.bocca, chi ? LEI.occhi : INK);
+  };
+  const papera = () => {
+    shape([[112, 276], [90, 262], [100, 288], ...ell(146, 284, 44, 28, 2.9, -3.0, 24)], '#ffdd3c', '#d9a400');
+    shape(ell(180, 240, 24), '#ffdd3c', '#d9a400');
+    shape([[200, 232], [232, 236], [204, 250]], '#ff9a2e', '#d4650a'); dot(184, 235, 4);
+    shape(quad([124, 280], [140, 306], [168, 280]), '#ffc61a', '#d9a400');
+  };
+  const nota = (a, b, col) => { line([[a, b], [a, b - 17], [a + 8, b - 13]], col, 2.4); line(ell(a - 3, b, 3, 2.4, 0, 12.6, 10), col, 3.4); };
+  const telo = () => shape([[78, 322], [222, 322], [236, 343], [64, 343]], '#fff0b8', '#d98d00');
+  const soggetto = [
+    () => { /* coraggio: supereroi per mano */
+      corpo(121, 0, { mantello: 1 }); corpo(179, 1, { mantello: 1 });
+      braccio([109, 274], [88, 272], [90, 240], 0); braccio([191, 274], [212, 272], [210, 240], 1);
+      braccio([132, 274], [140, 290], [148, 298], 0); braccio([168, 274], [160, 290], [152, 298], 1);
+      heart(150, 222, 8);
+    },
+    () => { /* risata: lui con una papera in testa */
+      corpo(118, 0, { occhi: 'aperti' }); corpo(184, 1, { occhi: 'ridono', bocca: 'aperta' });
+      con(.42, 55, 102, papera);
+      braccio([106, 274], [88, 286], [84, 268], 0); braccio([130, 274], [146, 286], [150, 268], 0);
+      braccio([174, 276], [160, 292], [176, 296], 1); braccio([194, 276], [208, 292], [192, 298], 1);
+      text('ah ah!', 203, 226, 21, '#c93a63');
+    },
+    () => { /* abbraccio */
+      corpo(132, 0, { dx: 5, occhi: 'chiusi' }); corpo(168, 1, { dx: -3, occhi: 'chiusi' });
+      braccio([180, 276], [172, 296], [128, 291], 1); braccio([120, 275], [126, 296], [174, 284], 0);
+      heart(150, 206, 13);
+    },
+    () => { /* calma: seduti vicini, lei con la testa sulla sua spalla */
+      telo(); corpo(130, 0, { seduto: 1, sy: 14, occhi: 'chiusi' }); corpo(168, 1, { seduto: 1, sy: 18, dx: -9, occhi: 'chiusi' });
+      braccio([119, 289], [104, 306], [118, 314], 0); braccio([179, 293], [192, 308], [176, 316], 1);
+      braccio([141, 290], [146, 304], [149, 311], 0);
+      text('z', 172, 238, 17, '#3f62b5'); text('z', 184, 224, 22, '#3f62b5'); text('z', 199, 207, 28, '#3f62b5');
+    },
+    () => { /* sotto lo stesso ombrello */
+      corpo(126, 0); corpo(174, 1);
+      line([[150, 300], [150, 186]], '#8a5a2b', 3.4);
+      shape([...ell(150, 220, 72, 50, 3.14, 6.283, 20), ...quad([222, 220], [198, 208], [174, 220], 5), ...quad([174, 220], [150, 208], [126, 220], 5), ...quad([126, 220], [102, 208], [78, 220], 5)], '#ff9a5c', '#c9541a');
+      braccio([137, 275], [144, 292], [150, 286], 0); braccio([163, 275], [156, 300], [150, 298], 1);
+      braccio([115, 275], [102, 290], [106, 304], 0); braccio([185, 275], [198, 290], [194, 304], 1);
+    },
+    () => { /* aquilone */
+      line(quad([121, 244], [150, 200], [176, 140], 10), '#8a8fb0', 1.6);
+      shape([[176, 92], [200, 116], [178, 146], [156, 118]], '#a56be8', '#6d3cb0'); line([[176, 92], [178, 146]], '#6d3cb0', 1.8); line([[156, 118], [200, 116]], '#6d3cb0', 1.8);
+      line([...quad([178, 146], [196, 156], [186, 168], 6), ...quad([186, 168], [178, 180], [194, 188], 6)], '#e8384f', 2.4);
+      corpo(110, 1, { occhi: 'ridono', bocca: 'aperta' }); corpo(176, 0);
+      braccio([121, 275], [136, 268], [130, 244], 1); braccio([99, 275], [86, 290], [90, 304], 1);
+      braccio([187, 274], [206, 268], [208, 244], 0); braccio([165, 274], [154, 290], [158, 304], 0);
+    },
+    null,
+    () => { /* un ballo */
+      corpo(122, 0, { dx: 2 }); corpo(178, 1, { dx: -2, occhi: 'chiusi' });
+      braccio([133, 275], [152, 292], [166, 290], 0); braccio([168, 275], [152, 284], [136, 276], 1);
+      braccio([111, 274], [92, 268], [88, 244], 0); braccio([189, 274], [208, 268], [212, 244], 1);
+      nota(84, 218, '#a56be8'); nota(150, 216, '#e8384f'); nota(218, 220, '#3f86c9');
+    },
+    () => { /* podio: prima lei */
+      shape([[150, 318], [206, 318], [206, 344], [150, 344]], '#ffcf1f', '#d98d00'); text('1', 173, 340, 23, '#8a4b00');
+      corpo(106, 0, { occhi: 'ridono', bocca: 'aperta' }); corpo(178, 1, { sy: -27, occhi: 'ridono' });
+      braccio([95, 274], [76, 268], [80, 238], 0); braccio([117, 274], [136, 268], [134, 240], 0);
+      braccio([167, 247], [152, 256], [160, 264], 1); braccio([189, 247], [210, 244], [212, 216], 1);
+      shape([[203, 192], [223, 192], [219, 208], [207, 208]], '#ffcf1f', '#d98d00'); line([[213, 208], [213, 213]], '#d98d00', 3.4);
+    },
+    () => { /* una sciarpa in due */
+      corpo(124, 0, { dx: 2 }); corpo(176, 1, { dx: -2, occhi: 'ridono' });
+      braccio([113, 275], [98, 290], [104, 304], 0); braccio([187, 275], [202, 290], [196, 304], 1);
+      const R1 = ['#e8384f', '#b3152b'];
+      shape([...quad([108, 264], [124, 276], [140, 265], 6), ...quad([140, 265], [150, 284], [160, 265], 6), ...quad([160, 265], [176, 276], [192, 264], 6), ...quad([192, 273], [176, 285], [161, 275], 6), ...quad([161, 275], [150, 295], [139, 275], 6), ...quad([139, 275], [124, 285], [108, 273], 6)], ...R1);
+      shape([[110, 272], [120, 276], [118, 304], [107, 302]], ...R1); heart(150, 222, 9);
+    },
+    () => { /* davanti al fuoco */
+      corpo(88, 0, { seduto: 1, sy: 14 }); corpo(212, 1, { seduto: 1, sy: 14, occhi: 'chiusi' });
+      braccio([99, 289], [112, 298], [120, 296], 0); braccio([77, 289], [64, 304], [76, 314], 0);
+      braccio([201, 289], [188, 298], [180, 296], 1); braccio([223, 289], [236, 304], [224, 314], 1);
+      line([[128, 338], [172, 326]], '#7a4b20', 7); line([[128, 326], [172, 338]], '#7a4b20', 7);
+      shape([...quad([132, 326], [124, 300], [142, 286], 6), ...quad([142, 286], [142, 298], [150, 270], 6), ...quad([150, 270], [156, 298], [162, 284], 6), ...quad([162, 284], [178, 304], [168, 326], 6)], '#ff8a2a', '#d4500a');
+      shape([...quad([141, 326], [138, 308], [150, 296], 6), ...quad([150, 296], [162, 308], [159, 326], 6)], '#ffd83c', '#f2a900', 2, 4);
+    },
+    () => { /* un libro in due */
+      telo(); corpo(128, 0, { seduto: 1, sy: 14, dx: 2 }); corpo(172, 1, { seduto: 1, sy: 14, dx: -4 });
+      braccio([117, 289], [104, 306], [120, 314], 0); braccio([183, 289], [196, 306], [180, 314], 1);
+      shape([[120, 302], [149, 307], [149, 329], [120, 324]], '#ffffff', '#3f62b5'); shape([[151, 307], [180, 302], [180, 324], [151, 329]], '#ffffff', '#3f62b5');
+      [[126, 310, 143, 313], [126, 316, 143, 319], [157, 313, 174, 310], [157, 319, 174, 316]].forEach(([a, b, d, e]) => line([[a, b], [d, e]], '#8a8fb0', 1.5));
+    }
+  ];
+  /* Ogni risposta ha il suo gruppo: gli altri disegni cambiano scena ma restano fedeli a quello che ha scelto. */
+  const SCENE = [[0, 8, 8], [1, 7, 5], [2, 9, 4], [3, 10, 11]]; /* coraggio, risata, abbraccio, calma */
+  /* l'ultimo: lui si avvicina e la abbraccia. q va da 0 (braccia aperte) a 1 (stretti), z e' il respiro */
+  let vivi = null;
+  const abbraccio = (q, z = 0) => con(1.35, -52, -128, () => {
+    const l = (a, b) => a + (b - a) * q, L = l(106, 132), A = l(190, 168) - z, o = q > .7 ? 'chiusi' : 'aperti';
+    const B = (chi, da, m, a) => braccio(...[da, m, a].map(([u, v, w, k]) => [l(u, w), l(v, k) + z * .6]), chi);
+    corpo(L, 0, { dx: l(1, 5), occhi: o }); B(0, [117, 274, 143, 276], [134, 278, 160, 290], [146, 258, 180, 282]);
+    corpo(A, 1, { dx: l(0, -3), occhi: o });
+    B(1, [201, 276, 180, 276], [214, 290, 172, 296], [210, 304, 128, 291]);
+    B(0, [95, 275, 120, 275], [104, 294, 126, 296], [140, 280, 174, 284]);
+    if (q > .85) heart(150, 211 - z, 11 + z * 1.2);
+  });
+  const ULTIMO = 'ultimo';
+  const componi = ([a, b, d]) => {
+    ops = []; vivi = null;
+    if (d === ULTIMO) {
+      prato(); flower(30, 296, '#ff7eb0'); flower(46, 322, '#a56be8'); flower(270, 290, '#ffcf1f'); flower(256, 322, '#e8384f');
+      const i = ops.length; abbraccio(0); vivi = [i, ops.length];
+      centro('Con te mi sento al sicuro,', 150, 46, 24, '#2a3d8f'); centro('quando vedo un tuo messaggio', 150, 78, 24, '#2a3d8f'); centro('sorrido sempre.', 150, 110, 24, '#2a3d8f');
+    } else { cielo[a](); luogo[b](); soggetto[d](); }
+    { x.save(); x.font = '20px Schoolbell, cursive'; const w = x.measureText(DEDICA).width; x.restore(); text(DEDICA, 291 - w, 367, 20, '#2a3d8f'); }
+    const tot = ops.reduce((s, o) => s + o.peso, 0); let s = 0;
+    ops.forEach(o => { o.da = s / tot; s += o.peso; o.a_ = s / tot; });
+  };
+
+  /* un tratto disegnato fino alla frazione k; restituisce dove sta la punta */
+  const tratto = (g, o, k) => {
+    if (o.t === 'l') {
+      const m = Math.max(1, k * (o.pts.length - 1)), i = Math.floor(m), f = o.pts.slice(0, i + 1), A = o.pts[i], B = o.pts[i + 1];
+      const e = B ? [A[0] + (B[0] - A[0]) * (m - i), A[1] + (B[1] - A[1]) * (m - i)] : A; if (B) f.push(e);
+      crayon(g, f, o.col, o.w, o.key); return e;
+    }
+    if (o.t === 't') {
+      g.save(); g.font = `${o.size}px Schoolbell, cursive`; g.fillStyle = o.col; const w = g.measureText(o.s).width;
+      g.beginPath(); g.rect(o.a - 3, o.b - o.size * 1.2, (w + 6) * k, o.size * 1.8); g.clip(); if (o.col === '#c93a63') { g.lineJoin = 'round'; g.strokeStyle = PAPER; g.lineWidth = 6; g.strokeText(o.s, o.a, o.b); } g.fillText(o.s, o.a, o.b); g.restore();
+      return [o.a + w * k, o.b - o.size * .3 + Math.sin(k * 40) * o.size * .25];
+    }
+    const h = o.y1 - o.y0, yk = o.y0 + h * k, n = Math.max(2, Math.ceil(h / (o.fw * .85))), z = [];
+    for (let i = 0; i <= n * k; i++) { const y = o.y0 + i / n * h; z.push([i % 2 ? o.x1 : o.x0, y]); }
+    g.save(); path(g, o.pts); g.clip(); g.fillStyle = mix(o.col, .62); g.fillRect(o.x0, o.y0 - 2, o.x1 - o.x0, yk - o.y0 + 4);
+    if (z.length > 1) crayon(g, z, o.col, o.fw, o.key, 2);
+    g.restore(); crayon(g, o.line.pts, o.out, o.w, o.line.key);
+    /* la punta resta dentro la forma che sta colorando */
+    let l = o.x1, r = o.x0; o.pts.forEach((v, i) => { const b = o.pts[(i + 1) % o.pts.length]; if ((v[1] - yk) * (b[1] - yk) <= 0 && v[1] !== b[1]) { const X = v[0] + (b[0] - v[0]) * (yk - v[1]) / (b[1] - v[1]); l = Math.min(l, X); r = Math.max(r, X); } });
+    if (l > r) l = r = (o.x0 + o.x1) / 2;
+    return [l + (r - l) * (.5 + .5 * Math.sin(k * Math.min(n, 14) * 2.2)), yk];
+  };
+
+  /* ---------- la stanza e il ragazzo ---------- */
+  const tela = (w, h) => { const o = document.createElement('canvas'); o.width = Math.ceil(w); o.height = Math.ceil(h); return o; };
+  const paintRoom = () => {
+    bg = tela(W * D, H * D); const g = bg.getContext('2d'); g.scale(D, D);
+    const sky = g.createLinearGradient(0, 0, 0, H * .5); sky.addColorStop(0, '#ffc9b3'); sky.addColorStop(1, '#ffedc9'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    for (let i = -H; i < W; i += 15) crayon(g, resample([[i, H * .6], [i + H * .6, 0]], 40), '#fff3da', 5, i + 900, 1);
+    const ty = sheet.y + sheet.h * .3; g.fillStyle = '#f0c896'; g.fillRect(0, ty, W, H);
+    for (let y = ty + 6, i = 0; y < H; y += 13, i++) crayon(g, resample([[-5, y], [W + 5, y + 3]], 50), i % 3 ? '#e8b97f' : '#f7d9b0', 6, 40 + i, 1);
+    crayon(g, resample([[-5, ty], [W + 5, ty]], 30), '#a8733c', 5, 77);
+  };
+  const boy = (look, felice) => {
+    const cx = W / 2, sy = sheet.y - R * .42, hy = sheet.y - R * 1.62, b = [];
+    /* maglietta */
+    const bw = R * 1.45, body = [[cx - R * .5, sy - R * .12], [cx - bw, sy + R * .3], [cx - bw * 1.08, sy + R * 3], [cx + bw * 1.08, sy + R * 3], [cx + bw, sy + R * .3], [cx + R * .5, sy - R * .12]];
+    x.fillStyle = '#b5dff7'; path(x, body); x.fill();
+    x.save(); path(x, body); x.clip(); for (let y = sy - R * .2, i = 0; y < sy + R * 3; y += R * .16, i++) b.push([cx + (i % 2 ? bw * 1.1 : -bw * 1.1), y]); crayon(x, b, '#8fcdf2', R * .16, 524, 2); x.restore();
+    crayon(x, [...body, body[0]], '#3f86c9', R * .075, 530);
+    x.fillStyle = '#ffd9bd'; x.fillRect(cx - R * .24, sy - R * .5, R * .48, R * .5);
+    crayon(x, [[cx - R * .5, sy - R * .1], [cx, sy + R * .3], [cx + R * .5, sy - R * .1]], '#3f86c9', R * .1, 531);
+    /* testa */
+    x.fillStyle = '#ffd9bd'; x.beginPath(); x.arc(cx, hy, R, 0, 7); x.fill();
+    crayon(x, ell(cx, hy, R, R), '#c98a64', R * .075, 527);
+    crayon(x, ell(cx - R, hy + R * .1, R * .14, R * .2, 1.2, 5.1, 8), '#c98a64', R * .07, 540); crayon(x, ell(cx + R, hy + R * .1, R * .14, R * .2, -1.9, 1.9, 8), '#c98a64', R * .07, 541);
+    const hair = [...ell(cx, hy, R * 1.06, R * 1.08, 3.05, 6.37, 16), ...quad([cx + R * .92, hy - R * .25], [cx + R * .3, hy - R * .5], [cx - R * .1, hy - R * .62], 6), ...quad([cx - R * .1, hy - R * .62], [cx - R * .7, hy - R * .5], [cx - R * .95, hy - R * .12], 6)];
+    x.fillStyle = '#7d5230'; path(x, hair); x.fill(); crayon(x, hair, '#6b4423', R * .13, 528);
+    for (let i = 0; i < 6; i++) crayon(x, quad([cx - R * .75 + i * R * .3, hy - R * .55], [cx - R * .6 + i * R * .28, hy - R * .9], [cx - R * .35 + i * R * .2, hy - R * 1.02], 4), '#5a3819', R * .06, 550 + i, 1);
+    const ex = look[0] * R * .12, ey = look[1] * R * .1, blink = (performance.now() % 3800) < 130;
+    x.fillStyle = '#333';
+    [-1, 1].forEach(s => { x.beginPath(); x.ellipse(cx + s * R * .36 + ex, hy + R * .02 + ey, R * .085, blink ? R * .02 : R * .1, 0, 0, 7); x.fill(); });
+    x.fillStyle = 'rgba(255,120,150,.42)'; [-1, 1].forEach(s => { x.beginPath(); x.arc(cx + s * R * .6, hy + R * .34, R * .17, 0, 7); x.fill(); });
+    crayon(x, felice ? ell(cx, hy + R * .32, R * .36, R * .3, .25, 2.9, 9) : ell(cx, hy + R * .4, R * .2, R * .12, .3, 2.8, 6), '#c0392b', R * .075, 529);
+  };
+  const mano = (a, b, r = R * .24) => { x.fillStyle = '#ffd9bd'; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); crayon(x, ell(a, b, r, r, 0, 6.4, 12), '#c98a64', R * .06, 560); };
+  const manica = (a, m, b) => { const v = quad(a, m, b, 10); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#3f86c9'; x.lineWidth = R * .5; x.beginPath(); v.forEach((o, i) => i ? x.lineTo(...o) : x.moveTo(...o)); x.stroke(); crayon(x, v, '#a6d8f5', R * .4, 570, 4); };
+
+  const posa = () => { /* prima se lo porta vicino, poi lo allunga verso chi guarda */
+    const s = sheet, io = v => v * v * (3 - 2 * v), a = io(Math.min(1, p / .38)), b = io(Math.max(0, Math.min(1, (p - .42) / .58)));
+    const k = 1 - .22 * a + (s.kf - .78) * b, y0 = s.y, y1 = s.y + s.h * .06, y2 = s.y - 2;
+    return { k, top: y0 + (y1 - y0) * a + (y2 - y1) * b, rot: Math.sin(a * 3.14) * .03 - .022 * b };
+  };
+  const scena = now => {
+    x.setTransform(D, 0, 0, D, 0, 0); x.drawImage(bg, 0, 0, W, H);
+    const s = sheet, cx = W / 2, dis = fase === 'disegno', P = posa();
+    const look = dis && tip ? [(tip[0] / SW - .5) * 2, .9] : fase === 'dono' && p > .4 ? [0, 0] : [0, fase === 'domande' ? .2 : .9];
+    boy(look, !dis);
+    const w = s.w * P.k, h = s.h * P.k, resp = fase === 'dono' && p >= 1 && !reduce ? Math.sin(now / 900) * 1.5 : 0;
+    if (fase === 'via') {
+      x.shadowColor = 'rgba(90,50,10,.32)'; x.shadowBlur = 10; x.shadowOffsetY = 4; x.fillStyle = PAPER; x.fillRect(s.x, s.y, s.w, s.h); x.shadowColor = 'transparent'; x.shadowBlur = x.shadowOffsetY = 0;
+      mano(s.x + 1, s.y + s.h * .14); mano(s.x + s.w - 1, s.y + s.h * .14);
+      x.save(); x.translate(cx, P.top + h / 2 + via * via * H); x.rotate(P.rot - via * .12); x.scale(1 + via * .25, 1 + via * .25);
+    } else { x.save(); x.translate(cx, P.top + h / 2 + resp); }
+    if (fase !== 'via')  x.rotate(P.rot);
+    x.shadowColor = 'rgba(90,50,10,.32)'; x.shadowBlur = 10 + 16 * p; x.shadowOffsetY = 4 + 9 * p;
+    x.fillStyle = PAPER; x.fillRect(-w / 2, -h / 2, w, h); x.shadowColor = 'transparent'; x.shadowBlur = x.shadowOffsetY = 0;
+    x.drawImage(base, -w / 2, -h / 2, w, h);
+    const o = ops[done];
+    if (dis && o) {
+      x.save(); x.translate(-w / 2, -h / 2); x.scale(w / SW, h / SH);
+      const t = Math.min(1, (now - t0) / T_DRAW), e = tratto(x, o, Math.max(0, Math.min(1, (t - o.da) / (o.a_ - o.da))));
+      tip = tip ? [tip[0] + (e[0] - tip[0]) * .4, tip[1] + (e[1] - tip[1]) * .4] : e; x.restore();
+    }
+    if (!dis && fase !== 'via') { const my = fase === 'domande' ? -h * .36 : -h * .36 + h * .42 * Math.min(1, p / .35); mano(-w / 2 + 1, my); mano(w / 2 - 1, my); }
+    x.restore();
+    if (dis && tip) { /* il braccio che disegna */
+      const a = s.x + tip[0] / SW * s.w, b = s.y + tip[1] / SH * s.h, m = [a - R * .42, b - R * .62], sp = [cx - R * 1.2, s.y - R * .05];
+      mano(s.x + s.w * .9, s.y + R * .05);
+      manica(sp, [Math.min(sp[0], m[0]) - R * .5, (sp[1] + m[1]) / 2], [m[0] - R * .1, m[1] - R * .12]);
+      x.lineCap = 'round'; x.strokeStyle = o ? o.col : '#e8384f'; x.lineWidth = R * .2; x.beginPath(); x.moveTo(a - R * .7, b - R * 1.02); x.lineTo(a - R * .14, b - R * .2); x.stroke(); x.lineWidth = R * .1; x.beginPath(); x.moveTo(a - R * .14, b - R * .2); x.lineTo(a, b); x.stroke();
+      mano(m[0], m[1], R * .26);
+    }
+  };
+
+  /* l'abbraccio e' a scatti, come un disegno sfogliato */
+  let fermo = null, passo = -1;
+  const anima = now => {
+    const n = reduce ? 14 : Math.floor((now - t0 - T_GIVE - 250) / 120); if (n < 0 || n === passo || (reduce && passo >= 0)) return; passo = n;
+    if (!fermo) { fermo = tela(base.width, base.height); const g = fermo.getContext('2d'); g.setTransform(base.width / SW, 0, 0, base.width / SW, 0, 0); ops.forEach((o, i) => { if (i < vivi[0] || i >= vivi[1]) tratto(g, o, 1); }); }
+    const v = Math.min(1, n / 12), q = v * v * (3 - 2 * v), z = n > 14 && !reduce ? (1 - Math.cos((n - 14) / 9 * 3.1416)) * .6 : 0;
+    if (n > 14 && n % 2) return;
+    const tutte = ops; ops = []; KO = vivi[0]; abbraccio(q, z); const gente = ops; ops = tutte; KO = 0;
+    const g = base.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, base.width, base.height); g.drawImage(fermo, 0, 0); g.restore();
+    gente.forEach(o => tratto(g, o, 1));
+  };
+  const fissa = fino => { const g = base.getContext('2d'); while (done < fino) tratto(g, ops[done++], 1); };
+  const nuovaBase = () => { const k = sheet.w * 1.12 * D / SW; base = tela(SW * k, SH * k); base.getContext('2d').scale(k, k); };
+  const inizia = () => { componi(ultimo[ultimo.length - 1]); done = 0; p = 0; tip = null; fermo = null; passo = -1; nuovaBase(); t0 = performance.now(); if (reduce) { fissa(ops.length); finale(); } else fase = 'disegno'; };
+  $('altro').onclick = () => {
+    if (fase === 'tieni') return consegna();
+    if (fase !== 'dono' || p < 1) return;
+    if (ultimo.length === 3) return apriLavagna();
+    /* stesso cielo e luogo della sua giornata; per ultimo l'abbraccio */
+    const n = ultimo.length, [a, b, d] = risposte;
+    ultimo.push(n === 1 ? [a, b + 4, SCENE[d][1 + Math.floor(Math.random() * 2)]] : [a, b, ULTIMO]); T_DRAW = 13000;
+    $('altro').disabled = true; end.classList.remove('on'); via = 0; t0 = performance.now(); if (reduce) inizia(); else fase = 'via';
+  };
+  const finale = () => { fase = 'dono'; p = reduce ? 1 : 0; t0 = performance.now(); };
+  const frame = now => {
+    const gap = now - last; last = now; if (gap > 400 && fase !== 'domande') t0 += gap; /* se cambia app, aspetta */
+    if (fase === 'disegno') {
+      const t = (now - t0) / T_DRAW; let n = done; while (n < ops.length && ops[n].a_ <= t) n++; fissa(n);
+      if (done >= ops.length && now - t0 > T_DRAW + 500) finale();
+    }
+    if (fase === 'dono' && p < 1) p = Math.max(0, Math.min(1, (now - t0) / T_GIVE));
+    if (fase === 'dono' && vivi && p >= 1) anima(now);
+    if (fase === 'dono' && p > .85 && !end.classList.contains('on') && (!vivi || reduce || now - t0 > T_GIVE + 2600)) {
+      const [f, b] = PASSI[ultimo.length - 1]; $('frase').textContent = f; $('altro').textContent = b; $('altro').disabled = false; end.classList.add('on');
+    }
+    if (fase === 'tieni' && p > 0) p = Math.max(0, 1 - (now - t0) / 1400);
+    if (fase === 'via') { via = Math.min(1, (now - t0) / 800); if (via >= 1) inizia(); }
+    const ferma = fase === 'domande' || (fase === 'dono' && p >= 1) || (fase === 'tieni' && p <= 0);
+    if (!$('lav').classList.contains('on') && (!ferma || now - disegnata > 66)) { disegnata = now; scena(now); }
+    requestAnimationFrame(frame);
+  };
+  const size = () => {
+    W = innerWidth; H = innerHeight; D = Math.min(2, devicePixelRatio || 1); c.width = W * D; c.height = H * D; c.style.width = W + 'px'; c.style.height = H + 'px';
+    const riserva = Math.max(17, Math.min(25, H * .028)) * 1.2 * 4 + 76, y = H * (H < 620 ? .215 : .25);
+    const h = Math.min(W * .84 * SH / SW, (H - y - riserva) / 1.08), w = h * SW / SH;
+    sheet = { w, h, x: (W - w) / 2, y, kf: 1.08 }; R = Math.min(y * .27, W * .15);
+    Object.assign(q.style, { left: sheet.x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+    end.style.top = y + h * 1.08 + 12 + 'px';
+    nuovaBase(); const n = done; done = 0; fermo = null; passo = -1; if (fase === 'tieni') suFoglio(); else fissa(n); paintRoom(); if ($('lav').classList.contains('on')) misuraLavagna();
+  };
+
+  /* ---------- domande ---------- */
+  /* ---------- la lavagna di lei ---------- */
+  const g = $('g'), gx = g.getContext('2d'), GESSI = [['bianco', '#fffdf6'], ['giallo', '#ffe14d'], ['arancio', '#ff9f43'], ['rosso', '#ff5a5f'], ['rosa', '#ff9ec4'], ['fucsia', '#f062c0'], ['viola', '#b48cff'], ['blu', '#5b8cff'], ['azzurro', '#8fdcff'], ['verde', '#8be36b'], ['marrone', '#c98d55'], ['nero', '#16211c']];
+  let segni = [], gesso = GESSI[0][1], dito = null, gw = 1, gh = 1, suo = null;
+  const sfondo = (c2, w, h) => { c2.fillStyle = '#33664f'; c2.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) { c2.globalAlpha = .045; c2.fillStyle = '#fffdf6'; c2.beginPath(); c2.ellipse(hash(i) * w, hash(i + 50) * h, w * (.15 + hash(i + 9) * .25), h * .03, -.35, 0, 7); c2.fill(); } c2.globalAlpha = 1; };
+  /* i punti sono in frazioni della larghezza, cosi' girare il telefono non li deforma */
+  const gessata = (c2, o, da, k) => {
+    c2.strokeStyle = c2.fillStyle = o.col; c2.lineCap = c2.lineJoin = 'round'; const w = Math.max(4, k * .016);
+    if (o.v.length === 1) { c2.beginPath(); c2.arc(o.v[0][0] * k, o.v[0][1] * k, w * .6, 0, 7); c2.fill(); return; }
+    for (let i = Math.max(1, da); i < o.v.length; i++) {
+      const [a, b] = o.v[i - 1].map(v => v * k), [d, e] = o.v[i].map(v => v * k);
+      c2.globalAlpha = .9; c2.lineWidth = w; c2.beginPath(); c2.moveTo(a, b); c2.lineTo(d, e); c2.stroke();
+      c2.fillStyle = '#33664f'; c2.globalAlpha = .55; const m = Math.ceil(Math.hypot(d - a, e - b) / 2);
+      for (let j = 0; j < m; j++) { const t = hash(i * 13 + j), n = (hash(i * 7 + j * 3) - .5) * w; c2.fillRect(a + (d - a) * t + n, b + (e - b) * t - n * .6, 1.3, 1.3); }
+    }
+    c2.globalAlpha = 1;
+  };
+  const ridisegna = () => { gx.setTransform(D, 0, 0, D, 0, 0); sfondo(gx, gw, gh); segni.forEach(o => gessata(gx, o, 0, gw)); $('indietro').disabled = $('fatto').disabled = !segni.length; $('lav').classList.toggle('usata', segni.length > 0); };
+  const misuraLavagna = () => { const b = $('area').getBoundingClientRect(); gw = $('area').clientWidth; gh = $('area').clientHeight; if (!b.width) return; g.width = gw * D; g.height = gh * D; ridisegna(); };
+  const punto = e => { const b = g.getBoundingClientRect(); return [(e.clientX - b.left) / gw, (e.clientY - b.top) / gw]; };
+  g.addEventListener('pointerdown', e => { if (dito !== null) return; e.preventDefault(); dito = e.pointerId; try { g.setPointerCapture(dito); } catch {} segni.push({ col: gesso, v: [punto(e)] }); gessata(gx, segni[segni.length - 1], 0, gw); $('lav').classList.add('usata'); $('indietro').disabled = $('fatto').disabled = false; });
+  g.addEventListener('pointermove', e => { if (e.pointerId !== dito) return; const o = segni[segni.length - 1], da = o.v.length; (e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]).forEach(v => { const n = punto(v), u = o.v[o.v.length - 1]; if (Math.hypot(n[0] - u[0], n[1] - u[1]) > .004) o.v.push(n); }); if (o.v.length > da) gessata(gx, o, da, gw); });
+  const su = e => { if (e.pointerId === dito) dito = null; };
+  g.addEventListener('pointerup', su); g.addEventListener('pointercancel', su);
+  $('gessi').append(...GESSI.map(([nome, col], i) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', ariaLabel: 'Gesso ' + nome }); b.style.setProperty('--c', col); b.setAttribute('aria-pressed', i === 0);
+    b.onclick = b.onpointerdown = () => { gesso = col; [...$('gessi').children].forEach(o => o.setAttribute('aria-pressed', o === b)); }; return b;
+  }));
+  $('indietro').onclick = () => { if (dito === null) { segni.pop(); ridisegna(); } };
+  const apriLavagna = () => { $('lav').classList.add('on'); misuraLavagna(); };
+  const suFoglio = () => {
+    const k = base.getContext('2d'), m = 12, w = SW - 2 * m, h = SH - 2 * m, f = Math.min(w / suo.width, h / suo.height);
+    k.drawImage(suo, (SW - suo.width * f) / 2, (SH - suo.height * f) / 2, suo.width * f, suo.height * f);
+  };
+  /* l'immagine che mi arriva: solo il suo disegno */
+  let file = null;
+  const prepara = () => {
+    const v = Uint8Array.from(atob(suo.toDataURL('image/png').split(',')[1]), c => c.charCodeAt(0));
+    file = new File([v], 'disegno.png', { type: 'image/png' });
+  };
+  const grazie = () => { $('salva').classList.remove('on'); $('frase').textContent = 'Grazieeee, ma è bellissimo!'; $('altro').hidden = true; };
+  const aMano = () => { const i = $('copia'); if (i.src) URL.revokeObjectURL(i.src); i.src = $('scarica').href = URL.createObjectURL(file); $('salva').classList.add('on'); };
+  const consegna = () => { /* la condivisione deve partire dal tocco, quindi l'immagine e' gia' pronta */
+    if (!navigator.canShare?.({ files: [file] })) return aMano();
+    navigator.share({ files: [file] }).then(grazie, e => { if (e.name !== 'AbortError') aMano(); });
+  };
+  $('mandato').onclick = grazie; $('chiudi').onclick = () => $('salva').classList.remove('on');
+  $('fatto').onclick = () => {
+    if (!segni.length || dito !== null) return;
+    const k = Math.min(900 / gw, 1300 / gh); suo = tela(gw * k, gh * k); const c2 = suo.getContext('2d'); sfondo(c2, suo.width, suo.height); segni.forEach(o => gessata(c2, o, 0, gw * k));
+    $('lav').classList.remove('on'); fase = 'tieni'; vivi = null; p = reduce ? 0 : 1; t0 = performance.now(); nuovaBase(); suFoglio(); prepara();
+    $('frase').textContent = 'Che bello. Me lo mandi su WhatsApp?'; $('altro').textContent = 'Mandamelo'; $('altro').hidden = $('altro').disabled = false; end.classList.add('on');
+  };
+  const mostra = (titolo, righe, bottoni, scelta) => {
+    const h = document.createElement('h1'); h.textContent = titolo; h.tabIndex = -1;
+    q.replaceChildren(h, ...righe.map(([tag, s]) => Object.assign(document.createElement(tag), { textContent: s })), ...bottoni.map((s, i) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s });
+      b.onclick = () => { if (q.classList.contains('off')) return; q.classList.add('off'); setTimeout(scelta, reduce ? 0 : 300, i); }; return b;
+    }));
+    q.classList.remove('off'); h.focus({ preventScroll: true });
+  };
+  const chiedi = i => mostra(DOMANDE[i][0], [], DOMANDE[i][1], r => {
+    risposte[i] = r; if (i < 2) return chiedi(i + 1);
+    q.replaceChildren(); q.style.display = 'none'; ultimo = [[risposte[0], risposte[1], SCENE[risposte[2]][0]]]; inizia();
+  });
+  size(); mostra('Buongiornoooooo', [['p', 'Tre domande, poi ti faccio un disegno.']], ['Va bene'], () => chiedi(0));
+  let lw = W, lh = H;
+  addEventListener('resize', () => { if (innerWidth !== lw || Math.abs(innerHeight - lh) > 90) { lw = innerWidth; lh = innerHeight; size(); } });
+  document.fonts.load('20px Schoolbell').then(size, () => {});
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
